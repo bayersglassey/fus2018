@@ -12,6 +12,7 @@ enum {
 
 typedef struct fus_compiler_frame {
     int i;
+    bool compiled;
     struct fus_compiler_frame *module;
     struct fus_compiler_frame *parent;
     int depth;
@@ -19,7 +20,6 @@ typedef struct fus_compiler_frame {
     int type;
     union {
         struct {
-            bool compiled;
             bool is_module;
             fus_code_t code;
         } def;
@@ -49,10 +49,6 @@ int fus_compiler_frame_init_sig(fus_compiler_frame_t *frame,
 void fus_compiler_cleanup(fus_compiler_t *compiler);
 int fus_compiler_init(fus_compiler_t *compiler, fus_symtable_t *symtable);
 
-fus_signature_t *fus_compiler_find_sig(fus_compiler_t *compiler,
-    const char *token, int token_len);
-int fus_compiler_parse_sig(fus_compiler_t *compiler,
-    fus_lexer_t *lexer, fus_signature_t *sig_ptr);
 int fus_compiler_get_root_frame(fus_compiler_t *compiler,
     fus_compiler_frame_t **frame_ptr);
 int fus_compiler_get_frame(fus_compiler_t *compiler, int i,

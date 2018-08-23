@@ -18,6 +18,7 @@ int fus_compiler_frame_init(fus_compiler_frame_t *frame, int i,
     int err;
     frame->type = FUS_COMPILER_FRAME_TYPE_NONE;
     frame->i = i;
+    frame->compiled = false;
     frame->module = module;
     frame->parent = parent;
     frame->depth = parent == NULL? 0: parent->depth + 1;
@@ -31,7 +32,6 @@ int fus_compiler_frame_init_def(fus_compiler_frame_t *frame,
 ){
     int err;
     frame->type = FUS_COMPILER_FRAME_TYPE_DEF;
-    frame->data.def.compiled = false;
     frame->data.def.is_module = is_module;
     err = fus_code_init(&frame->data.def.code, sig);
     if(err)return err;
@@ -42,6 +42,7 @@ int fus_compiler_frame_init_sig(fus_compiler_frame_t *frame,
     fus_signature_t *sig
 ){
     frame->type = FUS_COMPILER_FRAME_TYPE_SIG;
+    frame->compiled = sig != NULL;
     frame->data.sig = *sig;
     return 0;
 }
@@ -62,35 +63,28 @@ int fus_compiler_init(fus_compiler_t *compiler, fus_symtable_t *symtable){
 }
 
 
-fus_signature_t *fus_compiler_find_sig(fus_compiler_t *compiler,
-    const char *token, int token_len
-){
-    for(int i = 0; i < compiler->frames_len; i++){
-        fus_compiler_frame_t *frame = compiler->frames[i];
-        while(frame->type == FUS_COMPILER_FRAME_TYPE_REF){
-            frame = frame->data.ref;}
-        if(frame->type != FUS_COMPILER_FRAME_TYPE_SIG)continue;
-        return &frame->data.sig;
-    }
-    return NULL;
-}
-
 int fus_compiler_parse_sig(fus_compiler_t *compiler,
-    fus_lexer_t *lexer, fus_signature_t *sig_ptr
+    fus_lexer_t *lexer, fus_compiler_frame_t **frame_ptr
 ){
     int err;
     if(fus_lexer_got_name(lexer)){
-        fus_signature_t *sig = fus_compiler_find_sig(compiler,
-            lexer->token, lexer->token_len);
-        if(sig == NULL){
-            ERR_INFO();
-            fprintf(stderr, "Couldn't find sig: %.*s\n",
-                lexer->token_len, lexer->token);
-            return 2;
-        }
+        fus_compiler_frame_t *frame = NULL;
+        err = fus_compiler_find_or_add_frame_sig(compiler,
+            compiler->cur_module,
+            lexer->token, lexer->token_len, NULL, &frame);
+        if(err)return err;
         *sig_ptr = *sig;
+        err = fus_lexer_next(lexer);
+        if(err)return err;
     }else{
+        fus_signature_t sig;
         err = fus_lexer_get_sig(lexer, sig_ptr);
+        if(err)return err;
+
+        fus_compiler_frame_t *frame = NULL;
+        err = fus_compiler_add_frame_sig(compiler,
+            compiler->cur_module, strdup("<anon>"),
+            &sig, &frame);
         if(err)return err;
     }
     return 0;
@@ -535,7 +529,7 @@ static int fus_compiler_compile_frame_from_lexer(fus_compiler_t *compiler,
     err = fus_compiler_pop_frame_def(compiler);
     if(err)return err;
     if(frame_ptr != NULL)*frame_ptr = frame;
-    frame->data.def.compiled = true;
+    frame->compiled = true;
     return 0;
 }
 
@@ -549,9 +543,7 @@ int fus_compiler_compile_from_lexer(fus_compiler_t *compiler,
     compiler->root_frame = compiler->frames[0];
     for(int i = 0; i < compiler->frames_len; i++){
         fus_compiler_frame_t *frame = compiler->frames[i];
-        if(frame->type == FUS_COMPILER_FRAME_TYPE_DEF
-            && !frame->data.def.compiled
-        ){
+        if(!frame->compiled){
             ERR_INFO();
             fprintf(stderr, "Frame declared but not compiled: %i (%s)\n",
                 frame->i, frame->name);
@@ -596,22 +588,22 @@ int fus_compiler_find_frame_def(
         if(frame->type == FUS_COMPILER_FRAME_TYPE_SIG){
             ERR_INFO();
             fprintf(stderr,
-                "Found signature when expecting %s: %s\n",
+                "Found signature when expecting %s: %i (%s)\n",
                 is_module? "module": "def",
-                frame->name);
+                frame->i, frame->name);
             return 2;
         }else if(frame->type != FUS_COMPILER_FRAME_TYPE_DEF){
             ERR_INFO();
-            fprintf(stderr, "Unrecognized frame type: %i\n",
-                frame->type);
+            fprintf(stderr, "Unrecognized frame type %i: %i (%s)\n",
+                frame->type, frame->i, frame->name);
             return 2;
         }
         if(frame->data.def.is_module != is_module){
             ERR_INFO();
-            fprintf(stderr, "Found %s when expecting %s: %s\n",
+            fprintf(stderr, "Found %s when expecting %s: %i (%s)\n",
                 frame->data.def.is_module? "module": "def",
                 is_module? "module": "def",
-                frame->name);
+                frame->i, frame->name);
             return 2;
         }
     }
@@ -649,10 +641,17 @@ int fus_compiler_find_frame_sig(
         &frame);
     if(err)return err;
     if(frame != NULL){
-        if(frame->type != FUS_COMPILER_FRAME_TYPE_SIG){
+        if(frame->type == FUS_COMPILER_FRAME_TYPE_DEF){
             ERR_INFO();
-            fprintf(stderr, "Frame %i (%s) has wrong type (expected sig)\n",
+            fprintf(stderr,
+                "Found %s when expecting signature: %i (%s)\n",
+                frame->is_module? "module": "def",
                 frame->i, frame->name);
+            return 2;
+        }else if(frame->type != FUS_COMPILER_FRAME_TYPE_SIG){
+            ERR_INFO();
+            fprintf(stderr, "Unrecognized frame type %i: %i (%s)\n",
+                frame->type, frame->i, frame->name);
             return 2;
         }
     }
