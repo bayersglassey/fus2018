@@ -140,10 +140,45 @@ def setAttribute of(DOM id name value -> DOM):
     'err is_null not if:
         'err =.err
 
-def test of(->):
-    @newDOM
-        @newDocument ='doc
-        'doc "h1" @createElement ='h1
-        'doc "p" @createElement ='p
-        'p "Hello World!" "textContent" @setAttribute
+def createElem of(dom doc tag attrs -> dom node):
+    # Usage:
+    #     'dom 'doc "h1" obj
+    #         "header1" =.id
+    #         "Hello World!" =.textContent
+    #     @createElem ='h1
+    ='attrs
+    @createElement ='node_i
+    'node_i @getNode
+    'attrs arr_for: 'key
+        'attrs 'key get ='value
+        'value 'key sym_tostr @setAttribute
+    'node_i @setNode
 
+def test of(->):
+
+    from DOM:
+        def new of(-> dom)
+        module DocumentParser:
+            def new of(dom -> parser)
+            def parseFromString of(dom parser string mime -> dom doc)
+        module Document:
+            def createElement of(dom doc tag -> dom node)
+        module Node:
+            def setAttribute of(dom node name value -> dom node)
+
+    @(DOM new)
+        @(DocumentParser new)
+            "" "text/html" @parseFromString
+        ='doc
+
+        'doc @body ='body
+
+        'doc "h1" @createElement
+            "header1" "id" @setAttribute
+            "Hello World!" "textContent" @setAttribute
+        'body swap @appendChild
+
+        'doc "p" @createElement
+            "Ipsum Lorem." "textContent" @setAttribute
+        'body swap @appendChild
+    drop
