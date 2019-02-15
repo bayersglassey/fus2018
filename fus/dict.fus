@@ -1,0 +1,50 @@
+
+module dict:
+
+    type Key: str
+    type Value: any
+
+    type Item: obj_of:
+        key: @Key
+        value: @Value
+
+    type Dict: obj_of:
+        items: arr_of: @Item
+
+    def get(@Dict @Key -> @Value):
+        ='key
+        null ='value
+        .items arr_for: ='item
+            'item .key 'key str_eq if:
+                'item .value ='value break
+        'value
+
+    def set(@Dict @Key @Value -> @Dict):
+        ='value ='key
+        ..items ='items
+
+        F ='found
+        'items len int_for: ='i
+            'items 'i .$ ='item
+            'item .key 'key str_eq if:
+                ''items
+                    ''item 'value =.value 'i =.$
+                ='items
+                T ='found break
+
+        'found not if:
+            ''items
+                @Item 'key =.key 'value =.value,
+            ='items
+
+        'items =.items
+
+    def test(->):
+        @Dict
+            "x" 1 @set
+            "y" 2 @set
+            "x" 3 @set
+            dup "x" @get 3 == assert
+            dup "y" @get 2 == assert
+        drop
+

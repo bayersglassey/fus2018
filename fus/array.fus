@@ -2,71 +2,129 @@
 # Multidimensional array class
 
 
-load: fus arrtools
-load: fus funtools
-use: arrtools resize
-use: funtools map
-use: funtools all
-use: funtools prod
+module arrtools:
+
+    # arr is different than arr_of(any)
+    # ...specifically, the former has nothing to say about what the arr
+    # will accept.
+    # The latter says that the arr will accept anything.
+    # So, we could define "push" as a def:
+    #     def push(arr any -> arr): push
+    # And an int-specific version:
+    #     def int_push(arr_of(int) int -> arr_of(int)): push
+
+    # What happens if you assign an arr to an arr_of(int)?
+    # E.g.:
+    #     def f(arr_of(int) -> arr_of(int)):
+    #     arr 1, 2, @f
+    # Does @f fail because the argument's type isn't specific enough?
+    # I think so.
+    # One alternative would be to convert it.
+    # Actually, that's interesting -- is it possible to do "casts"?
+    # If not, "repeat" isn't very good unless we can do repeat_of(int) etc.
+
+    # arr_of(int) seems to imply obj_of(x(int) y(int))
+    # So instead of struct, we would have:
+    #     type Point: obj_of:
+    #         x: int
+    #         y: int
+    # ...which allows:
+    #     type IntArr: arr_of(int)
+
+    # Same thing:
+    #     int ='i
+    #     0 ='i
+    # So can we use constants in struct?
+    #     struct States:
+    #         starting: 0
+    #         checkpoint: 1
+    #         shutting_down: 2
+    #         done: 3
+    #     @States .starting ='state
+    # ....hell yes.
+    # But then int is not the same as 0.
+    # At least, when used as a type/pattern.
+    # So what are allowed as constants?
+    # Just int/str/sym literals?
+    # I think so.
+    # Otherwise why not just use a def which returns an obj.
+    # I'm starting to think these "constants" are a bad idea.
+    # Because seriously... just use a def which returns an obj.
+
+    def prod(arr_of(int) -> int): 1 swap arr_for: *
+    def resize(arr int any -> arr):
+        ='default ='new_len dup len ='len
+        'new_len 'len > ifelse:
+            'default 'new_len 'len - repeat join
+        :
+            0 'new_len slice
 
 
-module Array:
+module array:
 
-    def new of(dims -> Array):
-        ='dims
-        (obj arr =.dims arr =.data) 'dims @redim
+    type Dims: arr_of(int)
 
-    def redim of(Array dims -> Array):
-        dup fun(is_int) @map @all assert
+    type Index: arr_of(int)
+
+    type Value: any
+
+    type Array: obj_of:
+        default: @Value
+        dims: @Dims
+        data: arr_of: @Value
+
+    def new(@Dims @Value -> @Array):
+        ='default ='dims
+        @Array 'default =.default 'dims @redim
+
+    def redim(@Array @Dims -> @Array):
         ='new_dims
         'new_dims =.dims
-        ..data ('new_dims @prod) @resize =.data
+        dup .default ='default
+        ..data
+            ('new_dims @(arrtools prod)) 'default @(arrtools resize)
+        =.data
 
-    def get_i of(Array v -> i):
-        # transform v (an arr of int indices for individual dimensions) into i
-        # (an int index into a data arr)
-        ='v ='array
-        'array .dims ='dims
-        0 ='i
+    def get_i(@Array @Index -> int):
+        ='v
+        .dims ='dims
+        0 'v len int_for: ='v_i
+            'dims 'v_i .$ *
+            'v 'v_i .$ +
 
-        'v len int_for: ='v_i
-            ''i
-                'dims 'v_i .$ *
-                'v 'v_i .$ +
-            ='i
+    def get(@Array @Index -> @Value):
+        ='v
+        dup 'v @get_i ='i
+        .data 'i .$
 
-        ''i
+    def set(@Array @Value @Index -> @Array):
+        ='v ='value
+        dup 'v @get_i ='i
+        ..data 'value 'i =.$ =.data
 
-    def get of(Array v -> value):
-        ='v ='array
-        'array 'v @get_i ='i
-        'array .data 'i .$
+    def rip(@Array @Index -> @Array @Value):
+        ='v
+        dup .default ='default
+        dup 'v @get_i ='i
+        ..data
+            ('i ..$ ='value) 'default 'i =.$
+        =.data
+        'value
 
-    def set of(Array value v -> Array):
-        ='v ='value ='array
-        'array 'v @get_i ='i
-        ''array ..data 'value 'i =.$ =.data
+    def test(->):
+        (@Dims 2, 3,) "empty" @new
+            dup (@Index 0, 0,) @get "empty" str_eq assert
 
-    def rip of(Array v -> Array value):
-        ='v ='array
-        'array 'v @get_i ='i
-        'array .data 'i ..$ ='value =.data
-        ''value
+            "HA" (@Index 0, 0,) @set
+            "HO" (@Index 1, 0,) @set
+            "HI" (@Index 0, 1,) @set
 
-    def test of(->):
-        (arr 2, 3,) @new
-            dup (arr 0, 0,) @get is_null assert
+            dup (@Index 0, 0,) @get "HA" str_eq assert
+            dup (@Index 1, 0,) @get "HO" str_eq assert
+            dup (@Index 0, 1,) @get "HI" str_eq assert
 
-            "HA" (arr 0, 0,) @set
-            "HO" (arr 1, 0,) @set
-            "HI" (arr 0, 1,) @set
-
-            dup (arr 0, 0,) @get "HA" str_eq assert
-            dup (arr 1, 0,) @get "HO" str_eq assert
-            dup (arr 0, 1,) @get "HI" str_eq assert
-
-            dup (arr 0, 0,) @rip "HA" str_eq assert
-                dup (arr 0, 0,) @get is_null assert
+            dup (@Index 0, 0,) @rip "HA" str_eq assert
+                dup (@Index 0, 0,) @get "empty" str_eq assert
             drop
         drop
 
