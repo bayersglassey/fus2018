@@ -1,0 +1,31 @@
+
+module float:
+
+    type Float: obj_of:
+        # mantissa * base ^ exponent
+        neg: bool
+        base: int
+        exponent: int
+        mantissa: int
+
+    def zero(-> @Float):
+        @Float 1 =.base
+
+    def from_int(int -> @Float):
+        @zero swap =.mantissa
+
+    def add(@Float @Float -> @Float):
+        # TODO...
+    def sub(@Float @Float -> @Float):
+        # TODO...
+    def mul(@Float @Float -> @Float):
+        # TODO...
+    def div(@Float @Float -> @Float):
+        # TODO...
+
+    def eq(@Float @Float -> bool):
+        # TODO...
+
+    def test(->):
+        @zero @zero @add @zero @eq assert
+        2 @from_int 3 @from_int @mul 6 @from_int @eq assert
