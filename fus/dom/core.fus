@@ -1,14 +1,13 @@
 
 module core:
 
-    def new of(-> dom):
-        obj
-            arr =.nodes
+    type DOM: obj_of:
+        nodes: arr_of: @Node
 
-    def getNode of(dom node_i -> dom node):
+    def getNode(@DOM int -> @DOM @Node):
         ='i
         dup .nodes 'i .$
 
-    def setNode of(dom node node_i -> dom):
+    def setNode(@DOM @Node int -> @DOM):
         ='i 'node
         ..nodes 'node 'i =.$ =.nodes

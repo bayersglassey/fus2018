@@ -1,0 +1,40 @@
+
+type Stateset: obj_of:
+    name: str
+    initial_state: @State
+    states: arr_of: @State
+
+type Palmapper: obj_of:
+    name: str
+    table: arr_of: int
+    applications: arr_of: @Application
+
+type Body: obj_of:
+    pos: @Pos
+    rot: @Rot
+    turn: @Turn
+    keyinfo: @Keyinfo
+    vars: @Vars
+    recording: @Recording
+    palmapper_i: @PalmapperI
+    stateset: @Stateset
+    state: @State
+    frame_i: int
+    cooldown: int
+    dead: bool
+    out_of_bounds: bool
+    map_i: @MapI
+    cur_submap_i: @SubmapI
+
+
+def body_respawn(@Game @BodyI @MapI @Pos -> @Game):
+    ='pos ='map_i ='body_i
+    'body_i @body_edit
+        dup .stateset .initial_state =.state
+        'pos =.pos
+        0 =.frame_i
+        0 =.cooldown
+        ..keyinfo @keyinfo_reset =.keyinfo
+    @body_save
+    'body_i 'map_i @body_move_to_map
+

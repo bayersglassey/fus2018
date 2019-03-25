@@ -1,79 +1,78 @@
 
-declare:
-    module NodeList:
-        def new of(dom node_i key -> dom nodelist)
-        def getNode of(dom nodelist -> dom node)
-        def unpack of(dom nodelist -> dom node_ii)
-        def length of(dom nodelist -> dom int)
-        def item of(dom nodelist index -> dom node_i)
-    module NamedNodeMap:
-        def new of(dom node_i key -> dom nodemap)
-        def getNode of(dom nodemap -> dom node)
-        def setNode of(dom nodemap node -> dom)
-        def unpack of(dom nodemap -> dom entries)
-        def pack of(dom nodemap entries -> dom)
-        def length of(dom nodemap -> dom int)
-        def item of(dom nodemap index -> dom node_i)
-        def getNamedItem of(dom nodemap name -> dom node_i)
-        def setNamedItem of(dom nodemap node_i name -> dom nodemap)
-        def removeNamedItem of(dom nodemap name -> dom nodemap)
+load core:
+    type DOM
+    type DOMString
+    type Node
+    type NodeI
+    def getNode(@DOM @NodeI -> @DOM @Node)
+    def setNode(@DOM @Node @NodeI -> @DOM)
 
-from (DOM core):
-    def getNode of(dom node_i -> dom node)
-    def setNode of(dom node node_i -> dom)
+from core: DOM DOMString Node NodeI
 
-module NodeList:
+module nodelist:
 
-    def new of(dom node_i key -> dom nodelist):
-        obj
+    struct NodeList:
+        key: sym
+        node_i: @NodeI
+
+    def new(@DOM @NodeI sym -> @DOM @NodeList):
+        @NodeList
             swap =.key
             swap =.node_i
 
-    def getNode of(dom nodelist -> dom node):
-        .node_i @(DOM getNode)
+    def getNode(@DOM @NodeList -> @DOM @Node):
+        .node_i @(core getNode)
 
-    def unpack of(dom nodelist -> dom node_ii):
+    def unpack(@DOM @NodeList -> @DOM arr_of(@NodeI)):
         ='nodelist
         'nodelist @getNode 'nodelist .key get
 
-    def length of(dom nodelist -> dom int):
+    def length(@DOM @NodeList -> @DOM int):
         @unpack len
 
-    def item of(dom nodelist index -> dom node_i):
+    def item(@DOM @NodeList int -> @DOM @NodeI):
         ='i
         @unpack 'i .$
 
-module NamedNodeMap:
 
-    def new of(dom node_i key -> dom nodemap):
-        obj
+module nodemap:
+
+    struct NamedNodeMap: obj_of:
+        key: @DOMString
+        node_i: @NodeI
+
+    def new(@DOM @NodeI sym -> @DOM @NamedNodeMap):
+        @NamedNodeMap
             swap =.key
             swap =.node_i
 
-    def getNode of(dom nodemap -> dom node):
-        .node_i @(DOM getNode)
+    def getNode(@DOM @NamedNodeMap -> @DOM @Node):
+        .node_i @(core getNode)
 
-    def setNode of(dom nodemap node -> dom):
-        swap .node_i @(DOM setNode)
+    def setNode(@DOM @NamedNodeMap @Node -> @DOM):
+        swap .node_i @(core setNode)
 
-    def unpack of(dom nodemap -> dom entries):
+    ###########################################################################################
+    # TODO: Continue converting to new type system
+
+    def unpack(dom nodemap -> dom entries):
         ='nodemap
         'nodemap @getNode 'nodemap .key get
 
-    def pack of(dom nodemap entries -> dom):
+    def pack(dom nodemap entries -> dom):
         ='entries ='nodemap
         'nodemap @getNode
             'entries 'nodemap .key set
         'nodemap swap @setNode
 
-    def length of(dom nodemap -> dom int):
+    def length(dom nodemap -> dom int):
         @unpack len
 
-    def item of(dom nodemap index -> dom node_i):
+    def item(dom nodemap index -> dom node_i):
         ='i
         @unpack 'i .$ .node_i
 
-    def getNamedItem of(dom nodemap name -> dom node_i):
+    def getNamedItem(dom nodemap name -> dom node_i):
         ='name
         null ='node_i
         @unpack arr_for: ='entry
@@ -81,7 +80,7 @@ module NamedNodeMap:
                 'entry .node_i ='node_i break
         'node_i
 
-    def setNamedItem of(dom nodemap node_i name -> dom nodemap):
+    def setNamedItem(dom nodemap node_i name -> dom nodemap):
         ='name ='node_i ='nodemap
 
         'nodemap @unpack ='entries
@@ -102,7 +101,7 @@ module NamedNodeMap:
 
         'nodemap 'entries @pack
 
-    def removeNamedItem of(dom nodemap name -> dom nodemap):
+    def removeNamedItem(dom nodemap name -> dom nodemap):
         ='name ='nodemap
 
         'nodemap @unpack ='entries
