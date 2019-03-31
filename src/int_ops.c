@@ -7,7 +7,16 @@
 fus_value_t fus_value_int_neg(fus_vm_t *vm, fus_value_t value_x){
     if(!FUS_IS_INT(value_x))return fus_value_err(vm, FUS_ERR_WRONG_TYPE);
     fus_unboxed_t x = FUS_GET_PAYLOAD(value_x.i);
-    /* TODO: Can negating an int cause overflow?.. */
+    /* TODO: Can negating an int cause overflow?.. YES
+        0   000
+        1   001
+        2   010
+        3   011
+        -4  100  <--- there is no +4
+        -3  101
+        -2  110
+        -1  111
+    */
     return fus_value_int(vm, -x);
 }
 
